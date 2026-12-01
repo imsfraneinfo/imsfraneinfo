@@ -1,0 +1,34 @@
+name: Publish approved gîte name and link
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-gite-public-name.yml'
+      - 'scripts/publish_gite_public_name.py'
+permissions:
+  contents: write
+concurrency:
+  group: imsfrane-production-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply and check the approved change
+        run: |
+          python3 scripts/publish_gite_public_name.py
+          node --check js/ims-favorites-demo.js
+          node --check dashboard-pro.js
+          git diff --check
+      - name: Publish approved pages
+        run: |
+          git config user.name "imsfrane-official-publisher"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Notre gîte and the hebergement-2 link"
+            git push origin HEAD:main
+          fi
