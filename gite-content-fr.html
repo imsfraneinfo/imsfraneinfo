@@ -419,6 +419,28 @@ html[lang="ar"] body .route-visual .num{font-family:"Montserrat",Arial,sans-seri
   }
 }
 </style>
+<style>
+#atlas-find .af-result {
+  margin-block-start: 12px;
+  padding: 12px;
+  background: #f4eee4;
+  border-radius: 8px;
+}
+#atlas-find .af-result p {
+  margin: 0;
+  font: 500 14px/1.45 system-ui, sans-serif;
+}
+#atlas-find .af-result a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--auberge-forest);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+#atlas-find .af-result [hidden] { display: none; }
+</style>
+<script defer src="/auberge-availability.js?v=1"></script>
 </head><body><main class="auberge-compact">
 <section class="hero"><div class="hero-main"><div class="hero-copy"><div class="topline">UNE ESCALE FACE À IMSFRANE</div>
 <form id="atlas-find" method="get" target="_parent" class="atlas-find-embedded" action="/fr/booking/">
@@ -429,8 +451,12 @@ html[lang="ar"] body .route-visual .num{font-family:"Montserrat",Arial,sans-seri
 <label>Enfants (moins de 13 ans)<select name="kids"></select></label>
 <label>Arrivée<input required type="date" name="start"></label>
 <label>Départ<input required type="date" name="end"></label>
-<button type="submit">Demander les disponibilités</button>
+<button type="submit">Voir les disponibilités</button>
 <a class="af-track" href="https://wa.me/212667772551?text=Bonjour%2C%20je%20souhaite%20suivre%20ma%20demande%20de%20r%C3%A9servation%20au%20g%C3%AEte." target="_blank" rel="noopener noreferrer">Suivre ma demande</a>
+</div>
+<div id="auberge-availability-result" class="af-result" hidden>
+  <p role="status"></p>
+  <a hidden target="_parent">Continuer ma demande</a>
 </div>
 </form>
 <script>
