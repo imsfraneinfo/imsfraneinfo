@@ -6,7 +6,8 @@
   const endpoint = 'https://ktrcrfoywokuuwzwnqsu.supabase.co/rest/v1/rpc/ims_auberge_availability';
   const publishableKey = 'sb_publishable_GS2PtVM4vBv7epvV6aZSpA_XQyD9bCj';
   const message = panel.querySelector('[role="status"]');
-  const next = panel.querySelector('a');
+  const next = panel.querySelector('[data-reserve]');
+  const ask = panel.querySelector('[data-ask]');
   const button = form.querySelector('button[type="submit"]');
   let active;
   let stay;
@@ -24,8 +25,8 @@
     message.textContent = text;
     stay = selection;
     assigned = rooms;
-    next.hidden = !selection;
-    next.textContent = assigned.length ? 'Réserver ce séjour' : 'Contacter le gîte';
+    next.hidden = !assigned.length;
+    ask.hidden = !selection;
     panel.hidden = false;
   }
 
@@ -55,6 +56,10 @@
       reservation.start(stay, assigned);
       return;
     }
+  });
+
+  ask.addEventListener('click', event => {
+    if (!stay || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     let host;
     try {
       host = window.parent.document;
@@ -138,12 +143,11 @@
         const reservation = booking();
         if (rooms.length && reservation) {
           show('Votre séjour est disponible.', selection, rooms);
-          reservation.start(selection, rooms);
         } else {
           show('Le planning indique de la disponibilité. Contactez le gîte pour réserver.', selection);
         }
       } else if (result.status === 'unavailable') {
-        show('Le planning indique que le gîte ne peut pas accueillir tout le groupe à ces dates. Essayez d’autres dates.');
+        show('Le planning indique que le gîte ne peut pas accueillir tout le groupe à ces dates. Essayez d’autres dates.', selection);
       } else {
         show(fallback, selection);
       }

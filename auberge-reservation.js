@@ -3,7 +3,9 @@
   if (!dialog || typeof dialog.showModal !== 'function') return;
   const content = dialog.querySelector('[data-reservation-content]');
   const status = dialog.querySelector('[role="status"]');
+  const title = dialog.querySelector('h2');
   const endpoint = 'https://ktrcrfoywokuuwzwnqsu.supabase.co/rest/v1/rpc/ims_auberge_reservation';
+  const bookingApi = 'https://ktrcrfoywokuuwzwnqsu.supabase.co/functions/v1/auberge-booking';
   const key = 'sb_publishable_GS2PtVM4vBv7epvV6aZSpA_XQyD9bCj';
   const storageKey = 'ims-auberge-reservation';
   const whatsappNumber = '212667772551';
@@ -64,12 +66,12 @@
     return anchor;
   }
 
-  function receipt(ref, onOpen) {
-    const link = whatsapp('Envoyer mon reçu sur WhatsApp',
-      'Bonjour, voici le reçu du virement de mon acompte pour la réservation ' + ref + '.');
+  function receipt(ref, uploaded = false) {
+    const link = whatsapp(uploaded ? 'Prévenir le gîte sur WhatsApp' : 'Envoyer mon reçu sur WhatsApp',
+      uploaded ? 'Bonjour, je viens de déposer le reçu du virement pour ma demande ' + ref + '. Merci de vérifier sa réception.'
+        : 'Bonjour, voici le reçu du virement de mon acompte pour la réservation ' + ref + '.');
     link.classList.add('reservation-whatsapp');
     link.append(element('small', whatsappDisplay));
-    if (onOpen) link.addEventListener('click', onOpen);
     return link;
   }
 
@@ -83,27 +85,72 @@
     value.className = 'reservation-rib';
     const account = element('span', record.rib);
     value.append(account);
-    bank.append(element('dt', 'Titulaire'), element('dd', record.holder), element('dt', 'RIB'), value);
-    if (navigator.clipboard?.writeText) {
-      const copy = button('Copier le RIB', async () => {
-        try {
-          await navigator.clipboard.writeText(record.rib.replace(/\s/g, ''));
-          copy.textContent = 'RIB copié';
-        } catch {
-          const selection = window.getSelection();
-          if (!selection) return;
-          const range = document.createRange();
-          range.selectNodeContents(account);
-          selection.removeAllRanges();
-          selection.addRange(range);
-        }
-      });
-      copy.className = 'reservation-copy';
-      value.append(copy);
-    }
+    addCopy(value, account, record.rib.replace(/\s/g, ''), 'Copier le RIB');
+    const holder = document.createElement('dd');
+    holder.className = 'reservation-rib';
+    const holderName = element('span', record.holder);
+    holder.append(holderName);
+    addCopy(holder, holderName, record.holder, 'Copier le nom');
+    bank.replaceChildren(element('dt', 'Titulaire'), holder, element('dt', 'RIB'), value);
     details.append(element('span', 'Acompte à virer'), amount, bank,
       element('p', 'Total : ' + money(record.total) + ' · Solde au gîte : ' + money(record.total - record.advance)));
     return details;
+  }
+
+  function addCopy(container, value, text, label) {
+    if (!navigator.clipboard?.writeText) return;
+    const action = button(label, async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        action.textContent = 'Copié';
+      } catch {
+        const selection = window.getSelection();
+        if (!selection) return;
+        const range = document.createRange();
+        range.selectNodeContents(value);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    });
+    action.className = 'reservation-copy';
+    container.append(action);
+  }
+
+  function receiptUpload(version) {
+    const form = document.createElement('form');
+    form.className = 'reservation-receipt';
+    const label = element('label', 'Reçu du virement');
+    const file = document.createElement('input');
+    Object.assign(file, {type: 'file', name: 'receipt', accept: 'image/jpeg,image/png,application/pdf', required: true});
+    label.append(file);
+    const submit = element('button', 'Déposer le reçu');
+    submit.className = 'reservation-action';
+    submit.type = 'submit';
+    form.append(label, element('small', 'Photo JPG ou PNG, ou PDF · 5 Mo maximum'), submit);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const selection = file.files[0];
+      if (!selection || selection.size > 5 * 1024 * 1024) {
+        status.textContent = 'Sélectionnez un reçu de 5 Mo maximum.';
+        return;
+      }
+      clearTimeout(timer);
+      submit.disabled = true;
+      status.textContent = 'Envoi du reçu…';
+      const data = new FormData(form);
+      data.set('ticket', ticket);
+      try {
+        const response = await fetch(bookingApi, {method:'POST', body:data, signal:AbortSignal.timeout(30000)});
+        if (!response.ok) throw new Error('upload');
+        file.value = '';
+        await fetchStatus(version);
+      } catch {
+        if (current === version) status.textContent = 'Le reçu n’a pas été enregistré. Réessayez ou contactez le gîte sur WhatsApp.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    return form;
   }
 
   function button(label, onClick) {
@@ -118,6 +165,7 @@
     clearTimeout(timer);
     current++;
     status.textContent = '';
+    title.textContent = 'Réserver votre séjour';
     content.replaceChildren();
     if (!dialog.open) dialog.showModal();
     return current;
@@ -153,6 +201,7 @@
     }
     content.append(element('p', 'Séjour du ' + format(record.arrival) + ' au ' + format(record.departure)));
     if (state === 'held') {
+      title.textContent = 'Moyen de paiement';
       if (!record.holder || !record.rib) {
         status.textContent = 'Votre option est enregistrée. Contactez-nous pour connaître les modalités de paiement.';
         content.append(whatsapp('Contacter le gîte', 'Bonjour, au sujet de mon option ' + ref + '.'));
@@ -161,21 +210,11 @@
         const expiry = new Intl.DateTimeFormat('fr-FR', {
           dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Casablanca',
         }).format(new Date(record.expires_at));
-        const instruction = element('p', 'Après le virement, envoyez une capture du reçu sur WhatsApp.');
+        const instruction = element('p', 'Après le virement, déposez votre reçu ci-dessous.');
         const deadline = element('p', 'Option valable jusqu’au ' + expiry + ' (heure du Maroc).');
         deadline.className = 'reservation-deadline';
-        const send = receipt(ref, async () => {
-          clearTimeout(timer);
-          try {
-            const updated = await request('report', {ticket});
-            render(updated, version);
-          } catch {
-            if (current !== version || !dialog.open) return;
-            status.textContent = 'Le suivi est indisponible. Vous pouvez joindre le reçu dans WhatsApp.';
-            poll(version);
-          }
-        });
-        content.append(paymentDetails(record), deadline, instruction, send);
+        content.append(paymentDetails(record), deadline, instruction, receiptUpload(version),
+          whatsapp('Une question sur le paiement ?', 'Bonjour, j’ai une question au sujet de mon option ' + ref + '.'));
       }
       clearTimeout(timer);
       timer = setTimeout(() => fetchStatus(version), Math.min(30000, Math.max(1000, Date.parse(record.expires_at) - Date.now())));
@@ -187,12 +226,14 @@
     }
     status.textContent = state === 'review' ? 'Virement à vérifier · Envoyez le reçu au gîte.'
       : 'Le gîte est en train de traiter votre demande.';
-    content.append(receipt(ref));
+    if (state === 'review' && !record.has_receipt) content.append(receiptUpload(version));
+    if (record.has_receipt) status.textContent = 'Reçu enregistré · Virement à vérifier';
+    content.append(receipt(ref, record.has_receipt));
     poll(version, 15000);
   }
 
   async function fetchStatus(version) {
-    if (current !== version || !dialog.open) return null;
+    if (current !== version || !dialog.open || content.querySelector('input[type=file]')?.files.length) return null;
     try {
       const result = await request('status', {ticket});
       render(result, version);
@@ -218,10 +259,14 @@
     nameLabel.append(name);
     const phoneLabel = element('label', 'Téléphone / WhatsApp');
     phoneLabel.append(phone);
-    const submit = element('button', 'Continuer vers le virement');
+    const city = document.createElement('input');
+    Object.assign(city, {autocomplete:'address-level2', required:true, maxLength:100, type:'text'});
+    const cityLabel = element('label', 'Ville');
+    cityLabel.append(city);
+    const submit = element('button', 'Continuer');
     submit.className = 'reservation-action';
     submit.type = 'submit';
-    form.append(nameLabel, phoneLabel, submit);
+    form.append(nameLabel, phoneLabel, cityLabel, submit);
     const summary = document.createElement('div');
     summary.className = 'reservation-summary';
     const guests = selection.adults + selection.children;
@@ -230,7 +275,9 @@
       element('p', guests + (guests === 1 ? ' voyageur' : ' voyageurs') + ' · Demi-pension'),
       element('strong', 'Total : ' + money(nights * (selection.adults * 250 + selection.children * 125)))
     );
-    content.replaceChildren(summary, form);
+    const step = element('p', 'Étape 1 sur 2 · Vos coordonnées');
+    step.className = 'reservation-step';
+    content.replaceChildren(step, summary, form);
     const pendingTicket = crypto.randomUUID();
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -238,11 +285,16 @@
       submitPending = true;
       submit.disabled = true;
       status.textContent = 'Envoi de votre demande…';
-      ticket = pendingTicket;
-      saveTicket(ticket);
       try {
-        const result = await request('submit', {...selection, rooms, guest: name.value, phone: phone.value, ticket});
+        const result = await request('submit', {...selection, rooms, guest: name.value, phone: phone.value, city: city.value, ticket: pendingTicket});
+        ticket = pendingTicket;
+        saveTicket(ticket);
         render(result, version);
+        if (result.state === 'queued') {
+          fetch(bookingApi, {method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'wake', ticket:pendingTicket}), signal:AbortSignal.timeout(11000)})
+            .then(() => fetchStatus(version)).catch(() => {});
+        }
       } catch (error) {
         if (version !== current) return;
         status.textContent = ({
@@ -273,26 +325,8 @@
       fetchStatus(version);
       return true;
     },
-    async start(selection, rooms) {
-      const version = open();
-      ticket = readTicket();
-      if (ticket) {
-        try {
-          const result = await request('status', {ticket});
-          if (current !== version || !dialog.open) return;
-          if (['queued', 'held', 'review', 'confirming', 'releasing'].includes(result.state)) {
-            render(result, version);
-            return;
-          }
-        } catch (error) {
-          if (current !== version || !dialog.open) return;
-          if (error.message !== 'unknown') {
-            status.textContent = 'Suivi momentanément indisponible. Réessayez avant d’envoyer une nouvelle demande.';
-            return;
-          }
-        }
-      }
-      identity(version, selection, rooms);
+    start(selection, rooms) {
+      identity(open(), selection, rooms);
     },
   };
 })();

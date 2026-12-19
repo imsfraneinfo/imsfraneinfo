@@ -112,3 +112,45 @@
 }
 #aubergeReservation .reservation-whatsapp small { font-size: 13px; font-weight: 500; }
 #aubergeReservation .reservation-action:disabled { opacity: .6; cursor: wait; }
+#aubergeReservation .reservation-step {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  color: #5b655b;
+  font-size: 13px;
+}
+#aubergeReservation .reservation-receipt {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid #d9d5c9;
+}
+#aubergeReservation .reservation-receipt input {
+  min-height: auto;
+  padding: 10px;
+  font-size: 14px;
+}
+#aubergeReservation .reservation-receipt input::file-selector-button {
+  border: 0;
+  border-radius: 6px;
+  background: #e2ece4;
+  color: #17382b;
+  padding: 7px 10px;
+  margin-right: 8px;
+  font: inherit;
+}
+@media (max-width: 600px) {
+  #aubergeReservation {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: 100dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 0;
+    padding: max(16px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+  }
+}
