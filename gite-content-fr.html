@@ -438,12 +438,45 @@ html[lang="ar"] body .route-visual .num{font-family:"Montserrat",Arial,sans-seri
   font-weight: 700;
   text-underline-offset: 3px;
 }
+#atlas-find .af-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 8px;
+  margin: 12px 0 2px;
+  padding: 0;
+  border: 0;
+}
+#atlas-find .af-rooms label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: #fffaf3;
+  border: 1px solid #d8cebd;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#atlas-find .af-rooms label:has(input:checked) {
+  background: #e6eee6;
+  border-color: #456554;
+}
+#atlas-find.atlas-find-embedded .af-rooms input {
+  appearance: auto;
+  accent-color: #315844;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 16px;
+}
 #atlas-find .af-result [hidden] { display: none; }
 </style>
-<script defer src="/auberge-availability.js?v=1"></script>
+<script defer src="/auberge-availability.js?v=2"></script>
 </head><body><main class="auberge-compact">
 <section class="hero"><div class="hero-main"><div class="hero-copy"><div class="topline">UNE ESCALE FACE À IMSFRANE</div>
-<form id="atlas-find" method="get" target="_parent" class="atlas-find-embedded" action="/fr/booking/">
+<form id="atlas-find" method="get" target="_parent" class="atlas-find-embedded" action="/auberge/#contactForm">
 <h2>Trouver une chambre au gîte</h2>
 <input type="hidden" name="stay" value="gite250">
 <div class="af-fields">
@@ -456,7 +489,8 @@ html[lang="ar"] body .route-visual .num{font-family:"Montserrat",Arial,sans-seri
 </div>
 <div id="auberge-availability-result" class="af-result" hidden>
   <p role="status"></p>
-  <a hidden target="_parent">Continuer ma demande</a>
+  <fieldset class="af-rooms" data-available-rooms aria-label="Chambres disponibles" hidden></fieldset>
+  <a href="/auberge/#contactForm" hidden target="_parent">Continuer ma demande</a>
 </div>
 </form>
 <script>
