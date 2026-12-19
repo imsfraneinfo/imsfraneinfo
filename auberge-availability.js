@@ -12,6 +12,13 @@
   let active;
   let stay;
   let generatedMessage = '';
+  const booking = () => {
+    try {
+      return window.parent.imsAubergeReservation;
+    } catch {
+      return undefined;
+    }
+  };
 
   function show(text, selection, rooms = []) {
     message.textContent = text;
@@ -53,6 +60,13 @@
 
   next.addEventListener('click', event => {
     if (!stay || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const chosen = roomList.querySelector(':checked')?.value;
+    const reservation = booking();
+    if (chosen && reservation) {
+      event.preventDefault();
+      reservation.start(stay, chosen.split(', ').map(Number));
+      return;
+    }
     let host;
     try {
       host = window.parent.document;
@@ -88,6 +102,11 @@
     const title = host.getElementById('enquiryTitle');
     title?.focus({preventScroll: true});
     enquiry.scrollIntoView({block: 'start'});
+  });
+
+  form.querySelector('.af-track')?.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (booking()?.follow()) event.preventDefault();
   });
 
   form.addEventListener('change', event => {
