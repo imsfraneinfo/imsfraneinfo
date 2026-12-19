@@ -226,7 +226,26 @@
     }
     status.textContent = state === 'review' ? 'Virement à vérifier · Envoyez le reçu au gîte.'
       : 'Le gîte est en train de traiter votre demande.';
-    if (state === 'review' && !record.has_receipt) content.append(receiptUpload(version));
+    if (state === 'review' && !record.has_receipt) {
+      if (record.rib && record.holder && Date.parse(record.expires_at) > Date.now()) {
+        const details = button('Voir les coordonnées du virement', () => {
+          if (Date.parse(record.expires_at) <= Date.now()) {
+            details.remove();
+            return;
+          }
+          clearTimeout(timer);
+          const until = new Intl.DateTimeFormat('fr-FR', {
+            dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Casablanca',
+          }).format(new Date(record.expires_at));
+          details.replaceWith(paymentDetails(record),
+            element('p', 'Coordonnées affichées jusqu’au ' + until + ' (heure du Maroc).'));
+          title.textContent = 'Moyen de paiement';
+          poll(version, Math.max(1000, Date.parse(record.expires_at) - Date.now()));
+        });
+        content.append(details);
+      }
+      content.append(receiptUpload(version));
+    }
     if (record.has_receipt) status.textContent = 'Reçu enregistré · Virement à vérifier';
     content.append(receipt(ref, record.has_receipt));
     poll(version, 15000);
@@ -286,23 +305,45 @@
       submit.disabled = true;
       status.textContent = 'Envoi de votre demande…';
       try {
-        const result = await request('submit', {...selection, rooms, guest: name.value, phone: phone.value, city: city.value, ticket: pendingTicket});
-        ticket = pendingTicket;
+        const previousTicket = readTicket();
+        const result = await request('submit', {
+          ...selection, rooms, guest: name.value, phone: phone.value, city: city.value,
+          ticket: pendingTicket, resume_ticket: previousTicket,
+        });
+        ticket = result.resumed ? previousTicket : pendingTicket;
         saveTicket(ticket);
         render(result, version);
         if (result.state === 'queued') {
           fetch(bookingApi, {method:'POST',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({action:'wake', ticket:pendingTicket}), signal:AbortSignal.timeout(11000)})
+            body:JSON.stringify({action:'wake', ticket}), signal:AbortSignal.timeout(11000)})
             .then(() => fetchStatus(version)).catch(() => {});
         }
       } catch (error) {
         if (version !== current) return;
+        form.querySelector('[data-booking-recovery]')?.remove();
+        if (error.message === 'active') {
+          status.textContent = 'Une demande est déjà en cours pour ce numéro.';
+          const recovery = document.createElement('div');
+          recovery.dataset.bookingRecovery = '';
+          const previous = readTicket();
+          if (previous) {
+            recovery.append(button('Reprendre ma demande', () => {
+              ticket = previous;
+              fetchStatus(version);
+            }));
+          } else {
+            recovery.append(whatsapp('Retrouver ma demande avec le gîte',
+              'Bonjour, je souhaite reprendre une demande de réservation déjà en cours.'));
+          }
+          form.append(recovery);
+          return;
+        }
         status.textContent = ({
           invalid: 'Vérifiez votre nom, votre numéro et les dates sélectionnées.',
           rooms: 'La disponibilité a changé. Fermez cette fenêtre et relancez la recherche.',
           unavailable: 'Ces dates ne sont plus disponibles. Relancez la recherche.',
           stale: 'Le planning se met à jour. Réessayez dans quelques minutes.',
-          limit: 'Une demande est déjà active ou la limite d’envoi est atteinte. Vérifiez votre suivi.',
+          limit: 'Trop de demandes ont été envoyées récemment. Réessayez dans quelques minutes.',
         })[error.message] || 'Envoi interrompu. Réessayez pour retrouver la même demande.';
       } finally {
         submitPending = false;
