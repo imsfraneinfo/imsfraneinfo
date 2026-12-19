@@ -6,6 +6,8 @@
   const endpoint = 'https://ktrcrfoywokuuwzwnqsu.supabase.co/rest/v1/rpc/ims_auberge_reservation';
   const key = 'sb_publishable_GS2PtVM4vBv7epvV6aZSpA_XQyD9bCj';
   const storageKey = 'ims-auberge-reservation';
+  const whatsappNumber = '212667772551';
+  const whatsappDisplay = '+212 667 772 551';
   const money = amount => new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 2}).format(amount) + ' DH';
   const format = date => date.split('-').reverse().join('/');
   let ticket;
@@ -35,6 +37,7 @@
       headers: {apikey: key, 'Content-Type': 'application/json'},
       body: JSON.stringify({cmd, p: data}),
       signal: AbortSignal.timeout(12000),
+      keepalive: cmd === 'report',
     });
     if (!response.ok) throw new Error('service');
     const result = await response.json();
@@ -57,8 +60,50 @@
     anchor.className = 'reservation-action';
     anchor.target = '_blank';
     anchor.rel = 'noopener noreferrer';
-    anchor.href = 'https://wa.me/212667772551?text=' + encodeURIComponent(text);
+    anchor.href = 'https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent(text);
     return anchor;
+  }
+
+  function receipt(ref, onOpen) {
+    const link = whatsapp('Envoyer mon reçu sur WhatsApp',
+      'Bonjour, voici le reçu du virement de mon acompte pour la réservation ' + ref + '.');
+    link.classList.add('reservation-whatsapp');
+    link.append(element('small', whatsappDisplay));
+    if (onOpen) link.addEventListener('click', onOpen);
+    return link;
+  }
+
+  function paymentDetails(record) {
+    const details = document.createElement('div');
+    details.className = 'reservation-bank';
+    const amount = element('strong', money(record.advance));
+    amount.className = 'reservation-amount';
+    const bank = element('dl', '');
+    const value = document.createElement('dd');
+    value.className = 'reservation-rib';
+    const account = element('span', record.rib);
+    value.append(account);
+    bank.append(element('dt', 'Titulaire'), element('dd', record.holder), element('dt', 'RIB'), value);
+    if (navigator.clipboard?.writeText) {
+      const copy = button('Copier le RIB', async () => {
+        try {
+          await navigator.clipboard.writeText(record.rib.replace(/\s/g, ''));
+          copy.textContent = 'RIB copié';
+        } catch {
+          const selection = window.getSelection();
+          if (!selection) return;
+          const range = document.createRange();
+          range.selectNodeContents(account);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+      });
+      copy.className = 'reservation-copy';
+      value.append(copy);
+    }
+    details.append(element('span', 'Acompte à virer'), amount, bank,
+      element('p', 'Total : ' + money(record.total) + ' · Solde au gîte : ' + money(record.total - record.advance)));
+    return details;
   }
 
   function button(label, onClick) {
@@ -89,9 +134,11 @@
     status.textContent = '';
     const state = record.state;
     const ref = reference(record);
-    content.append(element('p', ref));
+    const referenceLine = element('p', ref);
+    referenceLine.className = 'reservation-reference';
+    content.append(referenceLine);
     if (state === 'queued') {
-      status.textContent = 'Demande enregistrée. Le planning vérifie votre option. Cela peut prendre une minute.';
+      status.textContent = 'Demande reçue. Votre séjour est en cours de mise en option. Cela peut prendre une minute.';
       poll(version);
       return;
     }
@@ -104,37 +151,31 @@
       content.append(whatsapp('Contacter le gîte', 'Bonjour, je souhaite de l’aide pour ma demande ' + ref + '.'));
       return;
     }
-    content.append(element('p', 'Chambre(s) ' + record.rooms.join(', ') + ' · ' + format(record.arrival) + ' → ' + format(record.departure)));
+    content.append(element('p', 'Séjour du ' + format(record.arrival) + ' au ' + format(record.departure)));
     if (state === 'held') {
       if (!record.holder || !record.rib) {
         status.textContent = 'Votre option est enregistrée. Contactez-nous pour connaître les modalités de paiement.';
         content.append(whatsapp('Contacter le gîte', 'Bonjour, au sujet de mon option ' + ref + '.'));
       } else {
-        status.textContent = 'Chambre mise en option · En attente de l’acompte';
-        const details = [
-          'Séjour : ' + money(record.total),
-          'Acompte par virement : ' + money(record.advance),
-          'Solde au gîte : ' + money(record.total - record.advance),
-          'Titulaire : ' + record.holder,
-          'RIB : ' + record.rib,
-          'Option jusqu’au ' + new Intl.DateTimeFormat('fr-FR', {
-            dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Casablanca',
-          }).format(new Date(record.expires_at)) + ', heure du Maroc.',
-        ];
-        const bank = document.createElement('div');
-        bank.className = 'reservation-bank';
-        bank.append(...details.map(detail => element('p', detail)));
-        const paid = button('J’ai effectué le virement', async () => {
-          paid.disabled = true;
+        status.textContent = 'Votre séjour est en option';
+        const expiry = new Intl.DateTimeFormat('fr-FR', {
+          dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Casablanca',
+        }).format(new Date(record.expires_at));
+        const instruction = element('p', 'Après le virement, envoyez une capture du reçu sur WhatsApp.');
+        const deadline = element('p', 'Option valable jusqu’au ' + expiry + ' (heure du Maroc).');
+        deadline.className = 'reservation-deadline';
+        const send = receipt(ref, async () => {
+          clearTimeout(timer);
           try {
             const updated = await request('report', {ticket});
             render(updated, version);
           } catch {
-            status.textContent = 'Déclaration indisponible. Réessayez ou contactez le gîte.';
-            paid.disabled = false;
+            if (current !== version || !dialog.open) return;
+            status.textContent = 'Le suivi est indisponible. Vous pouvez joindre le reçu dans WhatsApp.';
+            poll(version);
           }
         });
-        content.append(bank, paid, whatsapp('Contacter le gîte', 'Bonjour, au sujet de mon option ' + ref + '.'));
+        content.append(paymentDetails(record), deadline, instruction, send);
       }
       clearTimeout(timer);
       timer = setTimeout(() => fetchStatus(version), Math.min(30000, Math.max(1000, Date.parse(record.expires_at) - Date.now())));
@@ -146,7 +187,7 @@
     }
     status.textContent = state === 'review' ? 'Virement à vérifier · Envoyez le reçu au gîte.'
       : 'Le gîte est en train de traiter votre demande.';
-    content.append(whatsapp('Joindre mon reçu sur WhatsApp', 'Bonjour, voici le reçu du virement de mon acompte pour la réservation ' + ref + '.'));
+    content.append(receipt(ref));
     poll(version, 15000);
   }
 
@@ -165,7 +206,7 @@
   }
 
   function identity(version, selection, rooms) {
-    status.textContent = '';
+    status.textContent = 'Votre séjour est disponible';
     const nights = (Date.parse(selection.departure) - Date.parse(selection.arrival)) / 86400000;
     const form = document.createElement('form');
     form.className = 'reservation-identity';
@@ -177,13 +218,19 @@
     nameLabel.append(name);
     const phoneLabel = element('label', 'Téléphone / WhatsApp');
     phoneLabel.append(phone);
-    const submit = element('button', 'Envoyer ma demande');
+    const submit = element('button', 'Continuer vers le virement');
     submit.className = 'reservation-action';
     submit.type = 'submit';
     form.append(nameLabel, phoneLabel, submit);
-    const stay = element('p', 'Chambre(s) ' + rooms.join(', ') + ' · ' + format(selection.arrival) + ' → ' + format(selection.departure));
-    const price = element('p', 'Demi-pension · Total : ' + money(nights * (selection.adults * 250 + selection.children * 125)));
-    content.replaceChildren(stay, price, form);
+    const summary = document.createElement('div');
+    summary.className = 'reservation-summary';
+    const guests = selection.adults + selection.children;
+    summary.append(
+      element('p', format(selection.arrival) + ' → ' + format(selection.departure)),
+      element('p', guests + (guests === 1 ? ' voyageur' : ' voyageurs') + ' · Demi-pension'),
+      element('strong', 'Total : ' + money(nights * (selection.adults * 250 + selection.children * 125)))
+    );
+    content.replaceChildren(summary, form);
     const pendingTicket = crypto.randomUUID();
     form.addEventListener('submit', async event => {
       event.preventDefault();

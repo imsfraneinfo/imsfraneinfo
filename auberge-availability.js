@@ -6,11 +6,11 @@
   const endpoint = 'https://ktrcrfoywokuuwzwnqsu.supabase.co/rest/v1/rpc/ims_auberge_availability';
   const publishableKey = 'sb_publishable_GS2PtVM4vBv7epvV6aZSpA_XQyD9bCj';
   const message = panel.querySelector('[role="status"]');
-  const roomList = panel.querySelector('[data-available-rooms]');
   const next = panel.querySelector('a');
   const button = form.querySelector('button[type="submit"]');
   let active;
   let stay;
+  let assigned = [];
   let generatedMessage = '';
   const booking = () => {
     try {
@@ -23,48 +23,36 @@
   function show(text, selection, rooms = []) {
     message.textContent = text;
     stay = selection;
+    assigned = rooms;
     next.hidden = !selection;
-    roomList.replaceChildren();
-    roomList.hidden = rooms.length === 0;
-    for (const [index, option] of rooms.entries()) {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'radio';
-      input.name = 'available-rooms';
-      input.value = option.numbers.join(', ');
-      input.checked = index === 0;
-      const name = document.createElement('span');
-      name.textContent = option.numbers.length === 1
-        ? `Chambre ${input.value} · ${option.capacity} places`
-        : `Chambres ${input.value} · ${option.capacity} places`;
-      label.append(input, name);
-      roomList.append(label);
-    }
+    next.textContent = assigned.length ? 'Réserver ce séjour' : 'Contacter le gîte';
     panel.hidden = false;
   }
 
-  function roomOptions(rooms, guests) {
+  function assignRooms(rooms, guests) {
     if (!Array.isArray(rooms)) return [];
     const available = rooms.filter(room => Number.isInteger(room.number) && room.number >= 1
       && room.number <= 9 && room.capacity === (room.number === 8 ? 4 : 3));
-    const single = available.filter(room => room.capacity >= guests);
-    if (single.length) return single.map(room => ({numbers: [room.number], capacity: room.capacity}));
-    const group = {numbers: [], capacity: 0};
+    const single = available.sort((a, b) => a.capacity - b.capacity || a.number - b.number)
+      .find(room => room.capacity >= guests);
+    if (single) return [single.number];
+
+    const group = [];
+    let capacity = 0;
     for (const room of available.sort((a, b) => b.capacity - a.capacity || a.number - b.number)) {
-      group.numbers.push(room.number);
-      group.capacity += room.capacity;
-      if (group.capacity >= guests) return [group];
+      group.push(room.number);
+      capacity += room.capacity;
+      if (capacity >= guests) return group;
     }
     return [];
   }
 
   next.addEventListener('click', event => {
     if (!stay || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const chosen = roomList.querySelector(':checked')?.value;
     const reservation = booking();
-    if (chosen && reservation) {
+    if (assigned.length && reservation) {
       event.preventDefault();
-      reservation.start(stay, chosen.split(', ').map(Number));
+      reservation.start(stay, assigned);
       return;
     }
     let host;
@@ -81,13 +69,11 @@
     event.preventDefault();
     const [subject, date, people, notes] = fields;
     const format = value => value.split('-').reverse().join('/');
-    const rooms = roomList.querySelector(':checked')?.value;
     const summary = [
       'Séjour au gîte en demi-pension',
       `Arrivée : ${format(stay.arrival)} · Départ : ${format(stay.departure)}`,
       `Voyageurs : ${stay.adults} adulte(s), ${stay.children} enfant(s)`,
     ];
-    if (rooms) summary.push(`Chambre(s) souhaitée(s) : ${rooms}`);
     const draft = notes.value.startsWith(generatedMessage)
       ? notes.value.slice(generatedMessage.length).trimStart()
       : notes.value;
@@ -109,8 +95,7 @@
     if (booking()?.follow()) event.preventDefault();
   });
 
-  form.addEventListener('change', event => {
-    if (event.target.name === 'available-rooms') return;
+  form.addEventListener('change', () => {
     active?.abort();
     active = undefined;
     stay = undefined;
@@ -149,11 +134,14 @@
       const result = await response.json();
       if (active !== controller) return;
       if (result.status === 'available') {
-        const rooms = roomOptions(result.rooms, guests);
-        show(rooms.length
-          ? 'Choisissez votre chambre et envoyez votre demande pour confirmation.'
-          : 'Le planning indique de la disponibilité. Envoyez votre demande pour confirmation.',
-        selection, rooms);
+        const rooms = assignRooms(result.rooms, guests);
+        const reservation = booking();
+        if (rooms.length && reservation) {
+          show('Votre séjour est disponible.', selection, rooms);
+          reservation.start(selection, rooms);
+        } else {
+          show('Le planning indique de la disponibilité. Contactez le gîte pour réserver.', selection);
+        }
       } else if (result.status === 'unavailable') {
         show('Le planning indique que le gîte ne peut pas accueillir tout le groupe à ces dates. Essayez d’autres dates.');
       } else {
