@@ -33,17 +33,26 @@
     }
   }
 
+  async function fetchWithDeadline(url, options, milliseconds) {
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), milliseconds);
+    try {
+      return await fetch(url, {...options, signal: controller.signal});
+    } finally {
+      clearTimeout(deadline);
+    }
+  }
+
   async function request(cmd, data) {
-    const response = await fetch(endpoint, {
+    const response = await fetchWithDeadline(endpoint, {
       method: 'POST',
       headers: {apikey: key, 'Content-Type': 'application/json'},
       body: JSON.stringify({cmd, p: data}),
-      signal: AbortSignal.timeout(12000),
       keepalive: cmd === 'report',
-    });
+    }, 12000);
     if (!response.ok) throw new Error('service');
     const result = await response.json();
-    if (result.error) throw new Error(result.error);
+    if (result.error) throw new Error(result.reason || result.error);
     return result;
   }
 
@@ -140,7 +149,7 @@
       const data = new FormData(form);
       data.set('ticket', ticket);
       try {
-        const response = await fetch(bookingApi, {method:'POST', body:data, signal:AbortSignal.timeout(30000)});
+        const response = await fetchWithDeadline(bookingApi, {method:'POST', body:data}, 30000);
         if (!response.ok) throw new Error('upload');
         file.value = '';
         await fetchStatus(version);
@@ -314,27 +323,30 @@
         saveTicket(ticket);
         render(result, version);
         if (result.state === 'queued') {
-          fetch(bookingApi, {method:'POST',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({action:'wake', ticket}), signal:AbortSignal.timeout(11000)})
+          fetchWithDeadline(bookingApi, {method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'wake', ticket})}, 14000)
             .then(() => fetchStatus(version)).catch(() => {});
         }
       } catch (error) {
         if (version !== current) return;
         form.querySelector('[data-booking-recovery]')?.remove();
-        if (error.message === 'active') {
-          status.textContent = 'Une demande est déjà en cours pour ce numéro.';
+        const recovered = readTicket();
+        if (error.message === 'active' || error.message === 'limit' && recovered ||
+            ['service', 'Failed to fetch', 'NetworkError when attempting to fetch resource.'].includes(error.message) ||
+            error.name === 'AbortError' || error instanceof TypeError) {
+          status.textContent = error.message === 'active' || error.message === 'limit'
+            ? 'Une demande est déjà en cours pour ce numéro.'
+            : 'La demande n’a pas pu être vérifiée. Vous pouvez reprendre son suivi ou contacter le gîte.';
           const recovery = document.createElement('div');
           recovery.dataset.bookingRecovery = '';
-          const previous = readTicket();
-          if (previous) {
+          if (recovered) {
             recovery.append(button('Reprendre ma demande', () => {
-              ticket = previous;
+              ticket = recovered;
               fetchStatus(version);
             }));
-          } else {
-            recovery.append(whatsapp('Retrouver ma demande avec le gîte',
-              'Bonjour, je souhaite reprendre une demande de réservation déjà en cours.'));
           }
+          recovery.append(whatsapp('Contacter le gîte sur WhatsApp',
+            'Bonjour, je souhaite reprendre ma demande de réservation.'));
           form.append(recovery);
           return;
         }
@@ -344,7 +356,7 @@
           unavailable: 'Ces dates ne sont plus disponibles. Relancez la recherche.',
           stale: 'Le planning se met à jour. Réessayez dans quelques minutes.',
           limit: 'Trop de demandes ont été envoyées récemment. Réessayez dans quelques minutes.',
-        })[error.message] || 'Envoi interrompu. Réessayez pour retrouver la même demande.';
+        })[error.message] || 'La demande n’a pas pu être envoyée. Réessayez ou utilisez « Poser une question ».';
       } finally {
         submitPending = false;
         submit.disabled = false;
