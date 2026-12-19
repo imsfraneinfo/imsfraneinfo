@@ -89,7 +89,8 @@
     details.className = 'reservation-bank';
     const amount = element('strong', money(record.advance));
     amount.className = 'reservation-amount';
-    const bank = element('dl', '');
+    const bank = document.createElement('dl');
+    bank.className = 'reservation-bank-fields';
     const value = document.createElement('dd');
     value.className = 'reservation-rib';
     const account = element('span', record.rib);
@@ -101,8 +102,17 @@
     holder.append(holderName);
     addCopy(holder, holderName, record.holder, 'Copier le nom');
     bank.replaceChildren(element('dt', 'Titulaire'), holder, element('dt', 'RIB'), value);
-    details.append(element('span', 'Acompte à virer'), amount, bank,
-      element('p', 'Total : ' + money(record.total) + ' · Solde au gîte : ' + money(record.total - record.advance)));
+    const amountHeader = document.createElement('div');
+    amountHeader.className = 'reservation-amount-header';
+    amountHeader.append(element('span', 'Acompte à virer'), amount);
+    const breakdown = document.createElement('dl');
+    breakdown.className = 'reservation-breakdown';
+    for (const [label, price] of [['Total du séjour', record.total], ['Solde au gîte', record.total - record.advance]]) {
+      const line = document.createElement('div');
+      line.append(element('dt', label), element('dd', money(price)));
+      breakdown.append(line);
+    }
+    details.append(amountHeader, bank, breakdown);
     return details;
   }
 
@@ -131,11 +141,22 @@
     const label = element('label', 'Reçu du virement');
     const file = document.createElement('input');
     Object.assign(file, {type: 'file', name: 'receipt', accept: 'image/jpeg,image/png,application/pdf', required: true});
-    label.append(file);
+    const picker = document.createElement('span');
+    picker.className = 'reservation-file-picker';
+    const chosenFile = element('span', 'Choisir une photo ou un PDF');
+    chosenFile.setAttribute('aria-hidden', 'true');
+    picker.append(chosenFile, file);
+    label.append(picker);
+    file.addEventListener('change', () => {
+      chosenFile.textContent = file.files[0]?.name || 'Choisir une photo ou un PDF';
+    });
     const submit = element('button', 'Déposer le reçu');
     submit.className = 'reservation-action';
     submit.type = 'submit';
-    form.append(label, element('small', 'Photo JPG ou PNG, ou PDF · 5 Mo maximum'), submit);
+    const hint = element('small', 'JPG, PNG ou PDF · 5 Mo maximum');
+    hint.id = 'aubergeReceiptHint';
+    file.setAttribute('aria-describedby', hint.id);
+    form.append(label, hint, submit);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const selection = file.files[0];
@@ -320,11 +341,26 @@
     const summary = document.createElement('div');
     summary.className = 'reservation-summary';
     const guests = selection.adults + selection.children;
-    summary.append(
-      element('p', format(selection.arrival) + ' → ' + format(selection.departure)),
-      element('p', guests + (guests === 1 ? ' voyageur' : ' voyageurs') + ' · Demi-pension'),
-      element('strong', 'Total : ' + money(nights * (selection.adults * 250 + selection.children * 125)))
-    );
+    const intro = document.createElement('div');
+    intro.className = 'reservation-summary-intro';
+    const photo = document.createElement('img');
+    Object.assign(photo, {src:'/images/gite-atlas/auberge-approach.webp', alt:'', width:56, height:56, decoding:'async'});
+    const trip = document.createElement('div');
+    trip.append(element('strong', 'Votre séjour au gîte'),
+      element('p', guests + (guests === 1 ? ' voyageur' : ' voyageurs') + ' · Demi-pension'));
+    intro.append(photo, trip);
+    const dates = document.createElement('dl');
+    dates.className = 'reservation-dates';
+    for (const [label, value] of [['Arrivée', selection.arrival], ['Départ', selection.departure]]) {
+      const day = document.createElement('div');
+      day.append(element('dt', label), element('dd', format(value)));
+      dates.append(day);
+    }
+    const total = document.createElement('div');
+    total.className = 'reservation-summary-total';
+    total.append(element('span', 'Total du séjour'),
+      element('strong', money(nights * (selection.adults * 250 + selection.children * 125))));
+    summary.append(intro, dates, total);
     const step = element('p', 'Étape 1 sur 2 · Vos coordonnées');
     step.className = 'reservation-step';
     content.replaceChildren(step, summary, form);

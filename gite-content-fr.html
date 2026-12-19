@@ -421,32 +421,39 @@ html[lang="ar"] body .route-visual .num{font-family:"Montserrat",Arial,sans-seri
 </style>
 <style>
 #atlas-find .af-result {
-  margin-block-start: 12px;
-  padding: 12px;
-  background: #f4eee4;
-  border-radius: 8px;
+  margin-block-start: 14px;
+  padding: 14px;
+  border: 1px solid #cad9ca;
+  border-inline-start: 3px solid #38634b;
+  background: #edf3e9;
+  border-radius: 10px;
 }
 #atlas-find .af-result p {
   margin: 0;
-  font: 500 14px/1.45 system-ui, sans-serif;
+  color: #1b3a2a;
+  font: 650 15px/1.4 system-ui, sans-serif;
 }
 #atlas-find .af-result a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 44px;
-  margin-block-start: 10px;
-  padding: 8px 14px;
+  min-height: 46px;
+  padding: 7px 12px;
+  border: 1px solid var(--auberge-forest);
   border-radius: 8px;
   background: var(--auberge-forest);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
+  text-align: center;
   text-decoration: none;
 }
-#atlas-find .af-result-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; }
-#atlas-find .af-result a[data-ask] { background: transparent; border: 1px solid var(--auberge-forest); color: var(--auberge-forest); }
+#atlas-find .af-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#atlas-find .af-result-actions:has(a:not([hidden])) { margin-block-start: 12px; }
+#atlas-find .af-result-actions a { flex: 1 1 126px; }
+#atlas-find .af-result a[data-ask] { background: #f9fbf7; border-color: #a8bfa9; color: var(--auberge-forest); }
+#atlas-find .af-result a:focus-visible { outline: 2px solid #a47117; outline-offset: 2px; }
 #atlas-find .af-result [hidden] { display: none; }
 </style>
 <script defer src="/auberge-availability.js?v=5"></script>
