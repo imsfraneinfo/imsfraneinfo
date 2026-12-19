@@ -154,3 +154,52 @@
     padding: max(16px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
   }
 }
+#aubergeReservation .reservation-wait {
+  margin-top: 16px;
+  padding: clamp(16px, 5vw, 24px);
+  border: 1px solid #d8e1d7;
+  border-radius: 12px;
+  background: #eef3ea;
+}
+#aubergeReservation .reservation-wait-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  color: #506155;
+  font: 600 14px/1.4 system-ui, sans-serif;
+}
+#aubergeReservation .reservation-wait-steps li:last-child { text-align: end; }
+#aubergeReservation .reservation-wait-steps [aria-current="step"] { color: #17382b; }
+#aubergeReservation .reservation-wait-progress {
+  position: relative;
+  overflow: hidden;
+  height: 8px;
+  margin-bottom: 20px;
+  border-radius: 99px;
+  background: #ceddd0;
+}
+#aubergeReservation .reservation-wait-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: inherit;
+  background: #1e6549;
+  animation: auberge-wait-progress 1.1s ease-in-out infinite alternate;
+}
+@keyframes auberge-wait-progress {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(163%); }
+}
+#aubergeReservation .reservation-wait > strong { font-size: 18px; }
+#aubergeReservation .reservation-wait > p { margin: 6px 0 0; }
+#aubergeReservation .reservation-wait .reservation-reference { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  #aubergeReservation .reservation-wait-progress::after {
+    animation: none;
+    transform: translateX(82%);
+  }
+}

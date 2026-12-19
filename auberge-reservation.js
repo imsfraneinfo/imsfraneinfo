@@ -187,15 +187,37 @@
 
   function render(record, version) {
     if (current !== version || !dialog.open) return;
+    if (record.state === 'queued' && content.querySelector('.reservation-wait')) {
+      poll(version);
+      return;
+    }
     content.replaceChildren();
     status.textContent = '';
+    title.textContent = 'Réserver votre séjour';
     const state = record.state;
     const ref = reference(record);
     const referenceLine = element('p', ref);
     referenceLine.className = 'reservation-reference';
     content.append(referenceLine);
     if (state === 'queued') {
-      status.textContent = 'Demande reçue. Votre séjour est en cours de mise en option. Cela peut prendre une minute.';
+      title.textContent = 'Un instant, s’il vous plaît';
+      status.textContent = 'Vérification de votre séjour en cours';
+      const waiting = document.createElement('section');
+      waiting.className = 'reservation-wait';
+      const progress = document.createElement('div');
+      progress.className = 'reservation-wait-progress';
+      progress.setAttribute('aria-hidden', 'true');
+      const steps = document.createElement('ol');
+      steps.className = 'reservation-wait-steps';
+      steps.setAttribute('aria-label', 'Étapes de la réservation');
+      const checking = element('li', 'Vérification');
+      checking.setAttribute('aria-current', 'step');
+      steps.append(checking, element('li', 'Virement'));
+      waiting.append(steps, progress,
+        element('strong', 'Restez sur cette page'),
+        element('p', 'Le montant de l’acompte et le RIB s’afficheront automatiquement. Cela peut prendre environ une minute.'),
+        referenceLine);
+      content.append(waiting);
       poll(version);
       return;
     }
