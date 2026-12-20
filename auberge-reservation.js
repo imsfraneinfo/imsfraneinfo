@@ -75,6 +75,11 @@
     return anchor;
   }
 
+  function contactWithoutTransfer(ref = '') {
+    const text = 'Bonjour, je souhaite échanger avec le gîte au sujet d’un séjour' + (ref ? ' (' + ref + ')' : '') + ' avant de faire un virement.';
+    return whatsapp('Contacter le gîte sans faire de virement', text);
+  }
+
   function receipt(ref, uploaded = false) {
     const link = whatsapp(uploaded ? 'Prévenir le gîte sur WhatsApp' : 'Envoyer mon reçu sur WhatsApp',
       uploaded ? 'Bonjour, je viens de déposer le reçu du virement pour ma demande ' + ref + '. Merci de vérifier sa réception.'
@@ -266,7 +271,7 @@
         const deadline = element('p', 'Option valable jusqu’au ' + expiry + ' (heure du Maroc).');
         deadline.className = 'reservation-deadline';
         content.append(paymentDetails(record), deadline, instruction, receiptUpload(version),
-          whatsapp('Une question sur le paiement ?', 'Bonjour, j’ai une question au sujet de mon option ' + ref + '.'));
+          contactWithoutTransfer(ref));
       }
       clearTimeout(timer);
       timer = setTimeout(() => fetchStatus(version), Math.min(30000, Math.max(1000, Date.parse(record.expires_at) - Date.now())));
@@ -298,6 +303,7 @@
       }
       content.append(receiptUpload(version));
     }
+    if (state === 'review' && !record.has_receipt) content.append(contactWithoutTransfer(ref));
     if (record.has_receipt) status.textContent = 'Reçu enregistré · Virement à vérifier';
     content.append(receipt(ref, record.has_receipt));
     poll(version, 15000);
@@ -363,7 +369,7 @@
     summary.append(intro, dates, total);
     const step = element('p', 'Étape 1 sur 2 · Vos coordonnées');
     step.className = 'reservation-step';
-    content.replaceChildren(step, summary, form);
+    content.replaceChildren(step, summary, form, contactWithoutTransfer());
     const pendingTicket = crypto.randomUUID();
     form.addEventListener('submit', async event => {
       event.preventDefault();
