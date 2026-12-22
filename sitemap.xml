@@ -1308,4 +1308,40 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://imsfrane.com/ar/jet-ski/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://imsfrane.com/en/jet-ski/" />
   </url>
+  <url>
+    <loc>https://imsfrane.com/fr/canyoning/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://imsfrane.com/fr/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://imsfrane.com/en/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://imsfrane.com/es/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://imsfrane.com/ar/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://imsfrane.com/fr/canyoning/" />
+  </url>
+  <url>
+    <loc>https://imsfrane.com/en/canyoning/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://imsfrane.com/fr/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://imsfrane.com/en/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://imsfrane.com/es/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://imsfrane.com/ar/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://imsfrane.com/fr/canyoning/" />
+  </url>
+  <url>
+    <loc>https://imsfrane.com/es/canyoning/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://imsfrane.com/fr/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://imsfrane.com/en/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://imsfrane.com/es/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://imsfrane.com/ar/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://imsfrane.com/fr/canyoning/" />
+  </url>
+  <url>
+    <loc>https://imsfrane.com/ar/canyoning/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://imsfrane.com/fr/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://imsfrane.com/en/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://imsfrane.com/es/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://imsfrane.com/ar/canyoning/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://imsfrane.com/fr/canyoning/" />
+  </url>
 </urlset>
