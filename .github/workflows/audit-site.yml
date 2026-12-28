@@ -2,9 +2,8 @@ name: Audit Imsfrane Site
 on:
   push:
     branches: [main]
-    paths:
-      - scripts/audit_site.py
-      - .github/workflows/audit-site.yml
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

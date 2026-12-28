@@ -51,7 +51,9 @@ function draw() {
     phone.href = 'tel:' + record.phone;
     phone.textContent = record.phone;
     const dates = [record.arrival, record.departure].map(date => date.split('-').reverse().join('/')).join(' → ');
-    find('[data-dates]').textContent = dates + ' · ' + record.adults + ' adulte(s) · ' + record.children + ' enfant(s)';
+    find('[data-dates]').textContent = dates + ' · ' + (record.board === 'full' ? 'Pension complète' : 'Demi-pension')
+      + ' · ' + record.adults + ' adulte(s) · ' + record.children + ' enfant(s)'
+      + (record.young_children ? ' (dont ' + record.young_children + ' de moins de 7 ans)' : '');
     find('[data-rooms]').textContent = 'Chambre(s) ' + record.rooms.join(', ') + (record.city ? ' · ' + record.city : '');
     const whatsapp = find('[data-whatsapp]');
     const text = key === 'confirmed'

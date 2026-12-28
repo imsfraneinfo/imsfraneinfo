@@ -236,32 +236,7 @@ html[lang="ar"] body .route-visual .num{font-family:"Montserrat",Arial,sans-seri
 .rental-stage .rental-track img{width:100%;height:100%;object-fit:cover}
 </style><style>.room-row:not(:has(.room-visual)){grid-template-columns:minmax(0,1fr)}.room-row:not(:has(.room-visual)) .room-copy{max-inline-size:65ch}</style><link rel="stylesheet" href="/ims-alignment.css?v=5">
 
-<style>
-#atlas-find{box-sizing:border-box;max-width:1080px;margin:20px auto 26px;padding:22px 24px;background:#103c33;color:#fff;border-radius:20px;box-shadow:0 8px 24px #103c331c;text-align:left;font:500 15px/1.45 system-ui,sans-serif}
-#atlas-find *{box-sizing:border-box}
-#atlas-find h2{font:600 clamp(22px,3vw,30px)/1.2 Georgia,serif;color:#fff;margin:0 0 14px;text-align:left}
-#atlas-find .af-fields{display:grid;grid-template-columns:1.35fr 1.35fr .8fr .8fr 1.3fr;gap:10px;align-items:end}
-#atlas-find label{display:block;font:600 13px/1.4 system-ui;color:white;min-width:0}
-#atlas-find input,#atlas-find select,#atlas-find button{display:block;background:white;border:0;color:#163f35;border-radius:10px;font:500 16px system-ui;width:100%;min-width:0;height:48px;padding:0 10px;margin:6px 0 0}
-#atlas-find input{appearance:none}
-#atlas-find button{background:#f6cf81;font-weight:750;cursor:pointer}
-#atlas-find .af-track {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  grid-column: -2 / -1;
-  min-height: 48px;
-  padding: 0 8px;
-  border-radius: 10px;
-  background: #eaf1e9;
-  color: #17392c;
-  font: 750 16px system-ui,sans-serif;
-  text-align: center;
-  text-decoration: none;
-}
-#atlas-find .af-track:hover { background: #dbe8dc; }
-@media(max-width:840px){#atlas-find{padding:17px 14px;margin:16px auto;width:96%}#atlas-find .af-fields{grid-template-columns:1fr 1fr}#atlas-find button,#atlas-find .af-track{grid-column:1/-1}#atlas-find input{font-size:14px;padding:0 6px}}
-</style>
+
 <style>
 .auberge-compact {
   --auberge-forest: #233c30;
@@ -456,54 +431,37 @@ html[lang="ar"] body .route-visual .num{font-family:"Montserrat",Arial,sans-seri
 #atlas-find .af-result a:focus-visible { outline: 2px solid #a47117; outline-offset: 2px; }
 #atlas-find .af-result [hidden] { display: none; }
 </style>
-<script defer src="/auberge-availability.js?v=5"></script>
+
+<meta name="robots" content="noindex,indexifembedded,follow">
+<link rel="stylesheet" href="/auberge-search.css?v=20261228">
+<script defer src="/stay-pricing.js?v=20261228"></script>
+<script defer src="/auberge-l10n.js?v=20261228"></script>
+<script defer src="/auberge-availability.js?v=20261228"></script>
 </head><body><main class="auberge-compact">
 <section class="hero"><div class="hero-main"><div class="hero-copy"><div class="topline">UNE ESCALE FACE À IMSFRANE</div>
-<form id="atlas-find" method="get" target="_parent" class="atlas-find-embedded" action="/auberge/#contactForm">
-<h2>Trouver une chambre au gîte</h2>
-<input type="hidden" name="stay" value="gite250">
-<div class="af-fields">
-<label>Adultes<select name="adults"></select></label>
-<label>Enfants (moins de 13 ans)<select name="kids"></select></label>
-<label>Arrivée<input required type="date" name="start"></label>
-<label>Départ<input required type="date" name="end"></label>
-<button type="submit">Voir les disponibilités</button>
-<a class="af-track" href="https://wa.me/212667772551?text=Bonjour%2C%20je%20souhaite%20suivre%20ma%20demande%20de%20r%C3%A9servation%20au%20g%C3%AEte." target="_blank" rel="noopener noreferrer">Suivre ma demande</a>
-</div>
-<div id="auberge-availability-result" class="af-result" hidden>
-  <p role="status"></p>
-  <div class="af-result-actions">
-    <a href="/auberge/#contactForm" data-reserve hidden target="_parent">Réserver</a>
-    <a href="/auberge/#contactForm" data-ask hidden target="_parent">Poser une question</a>
-  </div>
-</div>
-</form>
-<script>
-(()=>{
- const f=document.getElementById('atlas-find'),{start:a,end:d,adults:n,kids:k}=f.elements;
- f.addEventListener('formdata',event=>{
-  const fields=event.formData;
-  fields.set('arrival',a.value);
-  fields.set('departure',d.value);
-  fields.set('guests',Number(n.value)+Number(k.value));
-  fields.set('children',k.value);
-  for(const name of ['start','end','adults','kids'])fields.delete(name);
- });
 
- const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Casablanca'}).format(new Date()),next=v=>new Date(Date.parse(v)+86400000).toISOString().slice(0,10);
- for(let i=0;i<=28;i++){if(i)n.add(new Option(i,i));if(i<28)k.add(new Option(i,i))}
- const params=new URLSearchParams((f.target==='_parent'?window.parent:window).location.search);
- a.min=day;a.value=params.get('start')||day;
- if(!a.value||a.value<a.min)a.value=day;
- d.min=next(a.value);d.value=params.get('end')||d.min;
- if(!d.value||d.value<d.min)d.value=d.min;
- n.value=params.get('adults')||'2';if(!n.value)n.value='2';
- k.value=params.get('kids')||'0';if(!k.value)k.value='0';
- a.onchange=()=>{if(a.value){d.min=next(a.value);if(d.value<=a.value)d.value=d.min}};
- n.onchange=()=>{if(+k.value+ +n.value>28)k.value=28-n.value;for(const o of k.options)o.disabled=+o.value+ +n.value>28};
- n.onchange();
-})();
-</script>
+<form id="atlas-find" class="atlas-find-embedded" method="get" action="/auberge/#contactForm" target="_parent">
+  <h2>Vérifier les disponibilités</h2>
+  <div class="af-fields">
+    <label>Arrivée<input required type="date" name="arrival"></label>
+    <label>Départ<input required type="date" name="departure"></label>
+    <label>Adultes<input required type="number" name="adults" inputmode="numeric" min="1" max="28" value="2"></label>
+    <label>Enfants de 7 à 12 ans<input required type="number" name="school_children" inputmode="numeric" min="0" max="27" value="0"></label>
+    <label>Enfants de moins de 7 ans<input required type="number" name="young_children" inputmode="numeric" min="0" max="27" value="0"></label>
+    <label>Formule<select name="board"><option value="half">Demi-pension · 250 DH</option><option value="full">Pension complète · 350 DH</option></select></label>
+  </div>
+  <div class="af-actions">
+    <button type="submit" data-search="Voir les disponibilités">Voir les disponibilités</button>
+    <a class="af-track" href="https://wa.me/212667772551" target="_blank" rel="noopener noreferrer">Suivre ma demande</a>
+  </div>
+  <div id="auberge-availability-result" class="af-result" hidden>
+    <p role="status"></p>
+    <div class="af-result-actions">
+      <button type="button" data-reserve hidden>Réserver</button>
+      <a href="/auberge/#contactForm" data-ask hidden target="_parent">Poser une question</a>
+    </div>
+  </div>
+</form>
 </div><div class="hero-media"><div class="shot main"><img alt="Notre gîte" fetchpriority="high" height="1536" src="/images/gite-atlas/exterior.webp" srcset="/images/responsive/4d5cab8262a3.webp" width="1152"/></div><div class="shot"><img alt="La terrasse face à la Cathédrale" height="1536" src="/images/gite-atlas/photo-1709.webp" width="1152"/></div><div class="shot"><img alt="Une chambre pour les couples" height="1536" src="/images/gite-atlas/auberge-double-wood.webp" width="1152"/></div><div class="hero-badge"><span>IMSFRANE · ATLAS</span><b>Vue sur le mont Imsfrane</b></div></div></div></section>
 <section class="gite-gallery" aria-labelledby="auberge-photos"><div class="container"><div class="gite-gallery-top"><h2 id="auberge-photos">Le gîte en images</h2></div><div data-rental-gallery><div class="rental-stage"><div class="rental-track" role="region" tabindex="0" aria-labelledby="auberge-photos"><figure><img src="/images/gite-atlas/auberge-approach.webp" alt="L’arrivée au gîte face à la Cathédrale" loading="lazy" decoding="async"><figcaption>Photo 1</figcaption></figure><figure><img src="/images/gite-atlas/auberge-double-wood.webp" alt="Chambre double avec habillage en bois" loading="lazy" decoding="async"><figcaption>Photo 2</figcaption></figure><figure><img src="/images/gite-atlas/auberge-double-ensuite.webp" alt="Chambre double et salle d’eau privative" loading="lazy" decoding="async"><figcaption>Photo 3</figcaption></figure><figure><img src="/images/gite-atlas/auberge-double-window.webp" alt="Chambre double avec vue par la fenêtre" loading="lazy" decoding="async"><figcaption>Photo 4</figcaption></figure><figure><img src="/images/gite-atlas/auberge-double-detail.webp" alt="Lit double et lambris en bois" loading="lazy" decoding="async"><figcaption>Photo 5</figcaption></figure><figure><img src="/images/gite-atlas/guest-room.webp" alt="Entrée d’une chambre" loading="lazy" decoding="async"><figcaption>Photo 6</figcaption></figure><figure><img src="/images/gite-atlas/beds.webp" alt="Chambre avec plusieurs lits" loading="lazy" decoding="async"><figcaption>Photo 7</figcaption></figure><figure><img src="/images/gite-atlas/exterior.webp" srcset="/images/responsive/4d5cab8262a3.webp" alt="Le gîte au pied de la Cathédrale" loading="lazy" decoding="async"><figcaption>Photo 8</figcaption></figure><figure><img src="/images/gite-atlas/photo-1699.webp" srcset="/images/responsive/8758a7466eff.webp" alt="Façade et jardin du gîte" loading="lazy" decoding="async"><figcaption>Photo 9</figcaption></figure><figure><img src="/images/gite-atlas/photo-1697.webp" alt="Le gîte vu du jardin" loading="lazy" decoding="async"><figcaption>Photo 10</figcaption></figure><figure><img src="/images/gite-atlas/balcony-view.webp" alt="Panorama depuis le balcon" loading="lazy" decoding="async"><figcaption>Photo 11</figcaption></figure><figure><img src="/images/gite-atlas/photo-1710.webp" srcset="/images/responsive/616a1745fdea.webp" alt="La Cathédrale depuis la terrasse" loading="lazy" decoding="async"><figcaption>Photo 12</figcaption></figure><figure><img src="/images/gite-atlas/photo-1696.webp" srcset="/images/responsive/c838374001ad.webp" alt="Les paysages autour du gîte" loading="lazy" decoding="async"><figcaption>Photo 13</figcaption></figure><figure><img src="/images/gite-atlas/photo-1701.webp" srcset="/images/responsive/991a0779c63c.webp" alt="Allée du jardin" loading="lazy" decoding="async"><figcaption>Photo 14</figcaption></figure><figure><img src="/images/gite-atlas/entrance.webp" alt="Accès à la terrasse" loading="lazy" decoding="async"><figcaption>Photo 15</figcaption></figure><figure><img src="/images/gite-atlas/photo-1709.webp" alt="Terrasse avec tables et chaises" loading="lazy" decoding="async"><figcaption>Photo 16</figcaption></figure></div><b class="rental-count" role="status">1 / 16</b><button type="button" data-step="-1" aria-label="Photo précédente">‹</button><button type="button" data-step="1" aria-label="Photo suivante">›</button><button type="button" class="expand" aria-label="Voir la photo en grand">⛶</button></div><dialog class="rental-dialog" aria-label="Voir la photo en grand"><img alt=""><span></span><button type="button" data-step="-1" aria-label="Photo précédente">‹</button><button type="button" data-step="1" aria-label="Photo suivante">›</button><button type="button" class="close" aria-label="Fermer">×</button></dialog></div><div class="auberge-overview"><h1>Notre gîte</h1><p class="hero-summary">Prenez le temps de séjourner face à la Cathédrale d’Imsfrane. Chambres pour deux, en couple, à trois ou à quatre, terrasse ouverte sur la montagne et espaces extérieurs : choisissez votre séjour dans l’Atlas.</p><div class="hero-acts"><a class="btn btn-line-light" href="#programme">Nos formules ↓</a></div><div class="hero-bottom"><div class="hero-stat"><strong>250 DH</strong><small>par personne / nuit<br/>Nuitée + dîner + petit-déjeuner</small></div></div></div>
 <article class="auberge-info" aria-labelledby="auberge-about">
